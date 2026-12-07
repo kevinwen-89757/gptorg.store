@@ -162,6 +162,11 @@
                 </div>
                 <section class="rounded-[8px] border border-slate-200 bg-slate-50 p-3" aria-labelledby="uid-heading">
                   <h2 id="uid-heading" class="mb-3 font-bold text-slate-700">卡密核验前获取 UID</h2>
+                  <ol id="session-guide" class="mb-3 grid gap-2 text-sm leading-6 text-slate-600">
+                    <li>1. 在当前浏览器中 <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-700 underline underline-offset-4">登录 ChatGPT 账号</a>（已登录可跳过）。</li>
+                    <li>2. <a href="https://chatgpt.com/api/auth/session" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-700 underline underline-offset-4">打开 Session 信息</a>，全选并复制页面内容，回到这里粘贴，再点击「获取 UID」。</li>
+                  </ol>
+                  <p class="mb-3 text-sm leading-6 text-slate-500">请在同一浏览器完成以上两步；微信内打开时，请先用系统浏览器打开本页。</p>
                   <form id="uid-form" class="grid gap-3" novalidate>
                     <div class="uid-row">
                       <label class="sr-only" for="uid-session">Session 认证信息</label>
