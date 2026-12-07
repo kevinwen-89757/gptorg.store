@@ -88,6 +88,13 @@
       background: white;
       box-shadow: 0 12px 34px rgba(15, 23, 42, .06);
     }
+    .uid-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+    .uid-row[hidden] { display: none; }
+    .uid-field { width: 100%; min-width: 0; border: 1px solid #cbd5e1; border-radius: 10px; background: white; padding: 10px 12px; font-size: 14px; line-height: 24px; color: #111827; }
+    textarea.uid-field { resize: vertical; }
+    .uid-field::placeholder { color: #94a3b8; opacity: 1; }
+    #uid-value { font-family: ui-monospace, monospace; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; resize: none; }
+    .uid-row .btn { flex-shrink: 0; padding: 0 12px; font-size: 14px; }
     .reveal { opacity: 1; transform: none; }
     .reveal.show { opacity: 1; transform: none; }
     :focus-visible { outline: 3px solid rgba(16, 185, 129, .75); outline-offset: 3px; border-radius: 12px; }
@@ -153,6 +160,22 @@
                     充值 ChatGPT Pro
                   </a>
                 </div>
+                <section class="rounded-[8px] border border-slate-200 bg-slate-50 p-3" aria-labelledby="uid-heading">
+                  <h2 id="uid-heading" class="mb-3 font-bold text-slate-700">卡密核验前获取 UID</h2>
+                  <form id="uid-form" class="grid gap-3" novalidate>
+                    <div class="uid-row">
+                      <label class="sr-only" for="uid-session">Session 认证信息</label>
+                      <textarea id="uid-session" rows="2" placeholder="请输入您的 Session 认证信息" autocomplete="off" autocapitalize="off" spellcheck="false" class="uid-field"></textarea>
+                      <button type="submit" class="btn btn-secondary">获取 UID</button>
+                    </div>
+                    <div id="uid-result" class="uid-row" hidden>
+                      <label class="sr-only" for="uid-value">账号 UID</label>
+                      <textarea id="uid-value" class="uid-field" rows="3" readonly aria-label="账号 UID" spellcheck="false"></textarea>
+                      <button id="uid-copy" type="button" class="btn btn-secondary">复制 UID</button>
+                    </div>
+                  </form>
+                  <p id="uid-message" class="mt-2 text-sm leading-6 text-slate-500" role="status" aria-live="polite">仅在当前浏览器提取，不上传或保存 Session。</p>
+                </section>
                 <a href="https://new.987ai.vip/recharge" target="_blank" rel="noopener" class="btn btn-primary w-full">
                   卡密核验
                 </a>
@@ -260,6 +283,60 @@
       document.body.removeChild(textarea);
       return copied;
     }
+
+    const uidSession = document.getElementById('uid-session');
+    const uidValue = document.getElementById('uid-value');
+    const uidResult = document.getElementById('uid-result');
+    const uidMessage = document.getElementById('uid-message');
+    const uidCopy = document.getElementById('uid-copy');
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    function resetUid() {
+      uidValue.value = '';
+      uidResult.hidden = true;
+      uidCopy.textContent = '复制 UID';
+      uidSession.removeAttribute('aria-invalid');
+    }
+    uidSession.addEventListener('input', () => {
+      resetUid();
+      uidMessage.textContent = '仅在当前浏览器提取，不上传或保存 Session。';
+    });
+    document.getElementById('uid-form').addEventListener('submit', event => {
+      event.preventDefault();
+      resetUid();
+      try {
+        if (!uidSession.value.trim()) throw new Error('请先粘贴您的 Session 认证信息。');
+        let session;
+        try { session = JSON.parse(uidSession.value.trim()); }
+        catch { throw new Error('Session 格式不正确，请粘贴完整的 Session 认证信息。'); }
+        const uid = typeof session?.account?.id === 'string' ? session.account.id.trim() : '';
+        if (!uuidPattern.test(uid)) throw new Error('未找到有效的账号 UID，请检查 Session 中是否包含 account.id。');
+        uidValue.value = uid;
+        uidResult.hidden = false;
+        uidSession.value = '';
+        uidMessage.textContent = '已获取 UID。复制后，点击下方「卡密核验」并粘贴。';
+      } catch (error) {
+        uidSession.setAttribute('aria-invalid', 'true');
+        uidMessage.textContent = error.message;
+      }
+    });
+    uidCopy.addEventListener('click', async () => {
+      const uid = uidValue.value;
+      if (!uuidPattern.test(uid)) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(uid); }
+          catch { if (!fallbackCopy(uid)) throw new Error('copy'); }
+        } else if (!fallbackCopy(uid)) throw new Error('copy');
+        uidCopy.textContent = '已复制';
+        uidMessage.textContent = 'UID 已复制，点击下方「卡密核验」后粘贴即可。';
+      } catch {
+        uidValue.focus();
+        uidValue.select();
+        uidMessage.textContent = '请长按或选中上方 UID，手动复制。';
+      }
+    });
+    window.addEventListener('pagehide', () => { uidSession.value = ''; resetUid(); });
 
     const copyButton = document.getElementById('wxCopy');
     copyButton.addEventListener('click', async () => {
